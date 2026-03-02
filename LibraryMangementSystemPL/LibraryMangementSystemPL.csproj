@@ -7,4 +7,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\LibraryMangementBLL\LibraryMangementBLL.csproj" />
+    <ProjectReference Include="..\LibraryMangementModels\LibraryMangementModels.csproj" />
+  </ItemGroup>
+
 </Project>

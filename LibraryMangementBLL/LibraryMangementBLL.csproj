@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\LibraryMangementDAl\LibraryMangementDAL.csproj" />
+    <ProjectReference Include="..\LibraryMangementModels\LibraryMangementModels.csproj" />
+  </ItemGroup>
+
 </Project>
