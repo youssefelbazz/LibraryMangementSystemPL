@@ -1,12 +1,19 @@
+using LibraryMangementModels; // Import the Models namespace
 using Microsoft.Data.SqlClient;
+using System.Data;
 
 namespace LibraryMangementDAL
 {
+    /// <summary>
+    /// Handles data operations for the Borrows table.
+    /// Uses ADO.NET with simple English comments.
+    /// </summary>
     public class BorrowDAL
     {
- 
-        // Borrow Book — SP_BorrowBook + Trigger
-   
+        /// <summary>
+        /// Borrow a book using the Stored Procedure.
+        /// Returns success status and message.
+        /// </summary>
         public (bool Success, string Message) BorrowBook(int bookId, int memberId)
         {
             try
@@ -16,21 +23,26 @@ namespace LibraryMangementDAL
 
                 using SqlCommand cmd = new SqlCommand("SP_BorrowBook", conn);
                 cmd.CommandType = System.Data.CommandType.StoredProcedure;
-                cmd.Parameters.AddWithValue("@BookID",   bookId);
-                cmd.Parameters.AddWithValue("@MemberID", memberId);
+
+                // Use explicit SqlParameter for better type safety
+                cmd.Parameters.Add(new SqlParameter("@BookID", SqlDbType.Int) { Value = bookId });
+                cmd.Parameters.Add(new SqlParameter("@MemberID", SqlDbType.Int) { Value = memberId });
+
                 cmd.ExecuteNonQuery();
 
                 return (true, "Book borrowed successfully.");
             }
             catch (SqlException ex)
             {
+                // Return error message from database or trigger
                 return (false, ex.Message);
             }
         }
 
-       
-        // Return Book — SP_ReturnBook
-    
+        /// <summary>
+        /// Return a book using the Stored Procedure.
+        /// Returns success status and message.
+        /// </summary>
         public (bool Success, string Message) ReturnBook(int borrowId)
         {
             try
@@ -40,7 +52,9 @@ namespace LibraryMangementDAL
 
                 using SqlCommand cmd = new SqlCommand("SP_ReturnBook", conn);
                 cmd.CommandType = System.Data.CommandType.StoredProcedure;
-                cmd.Parameters.AddWithValue("@BorrowID", borrowId);
+
+                cmd.Parameters.Add(new SqlParameter("@BorrowID", SqlDbType.Int) { Value = borrowId });
+
                 cmd.ExecuteNonQuery();
 
                 return (true, "Book returned successfully.");
@@ -51,12 +65,12 @@ namespace LibraryMangementDAL
             }
         }
 
-   
-        // Get Active Borrows
-   
-        public List<(int BorrowId, string BookTitle, string MemberName, DateTime BorrowDate)> GetActiveBorrows()
+        /// <summary>
+        /// Get all active borrows (not returned yet) with book and member details.
+        /// </summary>
+        public List<Borrow> GetActiveBorrows()
         {
-            var list = new List<(int, string, string, DateTime)>();
+            var borrows = new List<Borrow>();
 
             using SqlConnection conn = DBHelper.GetConnection();
             conn.Open();
@@ -68,14 +82,22 @@ namespace LibraryMangementDAL
                 JOIN   Members m ON br.MemberID = m.MemberID
                 WHERE  br.ReturnDate IS NULL";
 
-            using SqlCommand    cmd    = new SqlCommand(query, conn);
+            using SqlCommand cmd = new SqlCommand(query, conn);
             using SqlDataReader reader = cmd.ExecuteReader();
 
             while (reader.Read())
-                list.Add((reader.GetInt32(0), reader.GetString(1),
-                          reader.GetString(2), reader.GetDateTime(3)));
+            {
+                // Map data reader to Borrow model
+                borrows.Add(new Borrow
+                {
+                    BorrowID = reader.GetInt32(0),
+                    BookTitle = reader.GetString(1),      // Extra property for display
+                    MemberName = reader.GetString(2),     // Extra property for display
+                    BorrowDate = reader.GetDateTime(3)
+                });
+            }
 
-            return list;
+            return borrows;
         }
     }
 }

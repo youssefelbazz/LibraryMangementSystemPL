@@ -6,9 +6,10 @@ using System.Threading.Tasks;
 
 namespace LibraryMangementModels
 {
-    public enum Status
+    public class Member
     {
-        Available = 1,
-        NotAvailable = 0
+        public int MemberID { get; set; }
+        public string FullName { get; set; }
+        public string Phone { get; set; }
     }
 }

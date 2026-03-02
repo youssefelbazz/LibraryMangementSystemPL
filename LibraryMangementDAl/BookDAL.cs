@@ -1,59 +1,77 @@
+using LibraryMangementModels; // Import the Models namespace
 using Microsoft.Data.SqlClient;
+using System.Data;
+
 
 namespace LibraryMangementDAL
 {
     /// <summary>
-    /// Provides data access methods for managing books in the database, including retrieving all books, retrieving
-    /// available books, adding new books, and deleting existing books.
+    /// Handles data operations for the Books table.
+    /// Uses ADO.NET with simple English comments.
     /// </summary>
-    /// <remarks>This class interacts with the database to perform CRUD operations on the Books table. It
-    /// requires a valid database connection to function correctly. Ensure that the database schema matches the expected
-    /// structure for the methods to work as intended.</remarks>
     public class BookDAL
     {
-        
-        // Get All Books      
-        public List<(int Id, string Title, string Author, bool IsAvailable)> GetAllBooks()
+        /// <summary>
+        /// Get all books from the database.
+        /// </summary>
+        public List<Book> GetAllBooks()
         {
-            var list = new List<(int, string, string, bool)>();
+            var books = new List<Book>();
 
             using SqlConnection conn = DBHelper.GetConnection();
             conn.Open();
 
             using SqlCommand cmd = new SqlCommand(
                 "SELECT BookID, Title, Author, IsAvailable FROM Books", conn);
+
             using SqlDataReader reader = cmd.ExecuteReader();
-
             while (reader.Read())
-                list.Add((reader.GetInt32(0), reader.GetString(1),
-                          reader.GetString(2), reader.GetBoolean(3)));
+            {
+                // Map data reader to Book model
+                books.Add(new Book
+                {
+                    BookID = reader.GetInt32(0),
+                    Title = reader.GetString(1),
+                    Author = reader.GetString(2),
+                    IsAvailable = reader.GetBoolean(3)
+                });
+            }
 
-            return list;
+            return books;
         }
 
-     
-        // Get Available Books using VIEW
-     
-        public List<(int Id, string Title, string Author)> GetAvailableBooks()
+        /// <summary>
+        /// Get only available books using the SQL View.
+        /// </summary>
+        public List<Book> GetAvailableBooks()
         {
-            var list = new List<(int, string, string)>();
+            var books = new List<Book>();
 
             using SqlConnection conn = DBHelper.GetConnection();
             conn.Open();
 
             using SqlCommand cmd = new SqlCommand(
                 "SELECT BookID, Title, Author FROM AvailableBooks", conn);
+
             using SqlDataReader reader = cmd.ExecuteReader();
-
             while (reader.Read())
-                list.Add((reader.GetInt32(0), reader.GetString(1), reader.GetString(2)));
+            {
+                // Map data reader to Book model
+                books.Add(new Book
+                {
+                    BookID = reader.GetInt32(0),
+                    Title = reader.GetString(1),
+                    Author = reader.GetString(2)
+                    // IsAvailable is always true in this view
+                });
+            }
 
-            return list;
+            return books;
         }
 
- 
-        // Add Book
-  
+        /// <summary>
+        /// Add a new book to the database.
+        /// </summary>
         public bool AddBook(string title, string author)
         {
             using SqlConnection conn = DBHelper.GetConnection();
@@ -61,12 +79,17 @@ namespace LibraryMangementDAL
 
             using SqlCommand cmd = new SqlCommand(
                 "INSERT INTO Books (Title, Author) VALUES (@Title, @Author)", conn);
-            cmd.Parameters.AddWithValue("@Title",  title);
-            cmd.Parameters.AddWithValue("@Author", author);
+
+            // Use explicit SqlParameter for better type safety
+            cmd.Parameters.Add(new SqlParameter("@Title", SqlDbType.NVarChar, 100) { Value = title });
+            cmd.Parameters.Add(new SqlParameter("@Author", SqlDbType.NVarChar, 100) { Value = author });
 
             return cmd.ExecuteNonQuery() > 0;
         }
-        // Delete Book
+
+        /// <summary>
+        /// Delete a book by its ID.
+        /// </summary>
         public bool DeleteBook(int bookId)
         {
             using SqlConnection conn = DBHelper.GetConnection();
@@ -74,7 +97,8 @@ namespace LibraryMangementDAL
 
             using SqlCommand cmd = new SqlCommand(
                 "DELETE FROM Books WHERE BookID = @BookID", conn);
-            cmd.Parameters.AddWithValue("@BookID", bookId);
+
+            cmd.Parameters.Add(new SqlParameter("@BookID", SqlDbType.Int) { Value = bookId });
 
             return cmd.ExecuteNonQuery() > 0;
         }
