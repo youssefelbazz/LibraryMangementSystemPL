@@ -1,4 +1,4 @@
-﻿using LibraryMangementDAL;     
+﻿using LibraryMangementDAL;      
 using LibraryMangementModels;
 
 
@@ -7,122 +7,151 @@ namespace LibraryMangementBLL
     /// <summary>
     /// Handles business logic for Borrow operations.
     /// Validates rules before calling the Data Access Layer.
-    /// Uses simple English comments.
+    /// Uses simple English comments and OOP basics (No LINQ).
     /// </summary>
     public class BorrowBLL
     {
         private readonly BorrowDAL _borrowDAL;
 
-        /// <summary>
-        /// Constructor: Inject DAL dependency.
-        /// </summary>
         public BorrowBLL()
         {
             _borrowDAL = new BorrowDAL();
         }
 
-        /// <summary>
-        /// Business logic to borrow a book.
-        /// Validates input and rules before executing.
-        /// </summary>
         public (bool Success, string Message) BorrowBook(int bookId, int memberId)
         {
-            // Rule 1: Validate input IDs
+            
             if (bookId <= 0 || memberId <= 0)
             {
                 return (false, "Invalid Book ID or Member ID.");
             }
 
-            // Rule 2: Check if member already borrowed this book and not returned yet
-            // (Optional: Can be moved to DAL for better performance)
-            var activeBorrows = _borrowDAL.GetActiveBorrows();
-            bool alreadyBorrowed = activeBorrows.Exists(b =>
-                b.BookID == bookId && b.MemberID == memberId);
+       
+            List<Borrow> activeBorrows = _borrowDAL.GetActiveBorrows();
 
-            if (alreadyBorrowed)
+            for (int i = 0; i < activeBorrows.Count; i++)
             {
-                return (false, "Member already has this book borrowed.");
+                Borrow current = activeBorrows[i];
+
+ 
+                if (current.BookID == bookId && current.MemberID == memberId)
+                {
+                    return (false, "Member already has this book borrowed.");
+                }
             }
 
-            // Rule 3: Call DAL to execute the borrow operation
+    
             var result = _borrowDAL.BorrowBook(bookId, memberId);
 
-            // Return result from DAL with optional business-level message
+
             if (result.Success)
             {
-                return (true, $"Book #{bookId} borrowed by Member #{memberId}.");
+                return (true, "Book borrowed successfully.");
             }
 
             return (false, result.Message);
         }
 
-        /// <summary>
-        /// Business logic to return a book.
-        /// Validates borrow ID before executing.
-        /// </summary>
+
         public (bool Success, string Message) ReturnBook(int borrowId)
         {
-            // Rule 1: Validate borrow ID
             if (borrowId <= 0)
             {
                 return (false, "Invalid Borrow ID.");
             }
 
-            // Rule 2: Optional - Check if borrow record exists and is active
-            // (Can query DAL here if needed for extra validation)
-
-            // Rule 3: Call DAL to execute the return operation
+           
             var result = _borrowDAL.ReturnBook(borrowId);
 
             if (result.Success)
             {
-                return (true, $"Borrow #{borrowId} closed successfully.");
+                return (true, "Book returned successfully.");
             }
 
             return (false, result.Message);
         }
 
-        /// <summary>
-        /// Get all active borrows with business-level filtering or sorting.
-        /// </summary>
+   
         public List<Borrow> GetActiveBorrows()
         {
-            // Fetch data from DAL
-            var borrows = _borrowDAL.GetActiveBorrows();
+          
+            List<Borrow> borrows = _borrowDAL.GetActiveBorrows();
 
-            // Business Rule: Sort by BorrowDate (newest first) for display
-            return borrows.OrderByDescending(b => b.BorrowDate).ToList();
+            for (int i = 0; i < borrows.Count - 1; i++)
+            {
+                for (int j = 0; j < borrows.Count - i - 1; j++)
+                {
+                    // Compare dates: if earlier date comes before later, swap them
+                    if (borrows[j].BorrowDate < borrows[j + 1].BorrowDate)
+                    {
+                        Borrow temp = borrows[j];
+                        borrows[j] = borrows[j + 1];
+                        borrows[j + 1] = temp;
+                    }
+                }
+            }
+
+            return borrows;
         }
 
-        /// <summary>
-        /// Get borrows by member ID with optional date range.
-        /// Useful for member history view.
-        /// </summary>
         public List<Borrow> GetBorrowsByMember(int memberId, DateTime? fromDate = null, DateTime? toDate = null)
         {
-            // Rule 1: Validate member ID
+            List<Borrow> result = new List<Borrow>();
+
+            
             if (memberId <= 0)
             {
-                return new List<Borrow>(); // Return empty list for invalid input
+                return result; 
             }
 
-            // Fetch all active borrows (can be optimized by adding DAL method)
-            var allBorrows = _borrowDAL.GetActiveBorrows();
+            
+            List<Borrow> allBorrows = _borrowDAL.GetActiveBorrows();
 
-            // Filter by member ID
-            var filtered = allBorrows.Where(b => b.MemberID == memberId);
-
-            // Filter by date range if provided
-            if (fromDate.HasValue)
+           
+            for (int i = 0; i < allBorrows.Count; i++)
             {
-                filtered = filtered.Where(b => b.BorrowDate >= fromDate.Value);
-            }
-            if (toDate.HasValue)
-            {
-                filtered = filtered.Where(b => b.BorrowDate <= toDate.Value);
+                Borrow current = allBorrows[i];
+
+             
+                if (current.MemberID == memberId)
+                {
+                    bool include = true;
+
+            
+                    if (fromDate.HasValue && current.BorrowDate < fromDate.Value)
+                    {
+                        include = false;
+                    }
+
+
+                    if (include && toDate.HasValue && current.BorrowDate > toDate.Value)
+                    {
+                        include = false;
+                    }
+
+    
+                    if (include)
+                    {
+                        result.Add(current);
+                    }
+                }
             }
 
-            return filtered.OrderByDescending(b => b.BorrowDate).ToList();
+        
+            for (int i = 0; i < result.Count - 1; i++)
+            {
+                for (int j = 0; j < result.Count - i - 1; j++)
+                {
+                    if (result[j].BorrowDate < result[j + 1].BorrowDate)
+                    {
+                        Borrow temp = result[j];
+                        result[j] = result[j + 1];
+                        result[j + 1] = temp;
+                    }
+                }
+            }
+
+            return result;
         }
     }
 }
